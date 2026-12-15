@@ -1,0 +1,22 @@
+name: longitudinal_read_engine
+description: >-
+  Deterministic readings and trends over append-only, timestamped history:
+  windowing, day/week/month bucketing, trend series and honesty checks.
+  Pure Dart.
+version: 0.1.0
+homepage: https://github.com/AndiF1208/longitudinal-read-engine
+repository: https://github.com/AndiF1208/longitudinal-read-engine
+issue_tracker: https://github.com/AndiF1208/longitudinal-read-engine/issues
+topics:
+  - time-series
+  - analytics
+  - trends
+  - reducer
+  - history
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
