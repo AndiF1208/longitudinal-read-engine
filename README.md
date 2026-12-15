@@ -1,5 +1,7 @@
 # longitudinal_read_engine
 
+[![CI](https://github.com/AndiF1208/longitudinal-read-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/AndiF1208/longitudinal-read-engine/actions/workflows/ci.yml)
+
 A dependency-free Dart package for time series bucketing and trend calculations that turns stored history into daily, weekly, or monthly summaries for journaling and habit analytics.
 
 ## Features
