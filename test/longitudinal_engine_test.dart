@@ -64,10 +64,9 @@ void main() {
     });
 
     test('single entry is flagged provisional (no over-claim from n=1)', () {
-      final r = reducer.reduce(
-        [_Event(DateTime(2026, 6, 22, 9), 1)],
-        window: ReadWindow(now: now),
-      );
+      final r = reducer.reduce([
+        _Event(DateTime(2026, 6, 22, 9), 1),
+      ], window: ReadWindow(now: now));
       expect(r.basedOnEntries, 1);
       expect(r.isProvisional, isTrue);
       expect(r.isEmpty, isFalse);
@@ -107,8 +106,11 @@ void main() {
         _Event(DateTime(2026, 6, 9, 8), 2), //  2026-W24
         _Event(DateTime(2026, 6, 10, 8), 3), // 2026-W24
       ];
-      final buckets =
-          engine.bucketize<_Event>(history, (e) => e.at, ReadWindow(now: now));
+      final buckets = engine.bucketize<_Event>(
+        history,
+        (e) => e.at,
+        ReadWindow(now: now),
+      );
       expect(buckets.map((b) => b.key).toList(), ['2026-W24', '2026-W25']);
       expect(buckets.first.items.map((e) => e.weight).toList(), [2, 3]);
       expect(buckets.last.count, 1);
@@ -121,13 +123,50 @@ void main() {
         _Event(DateTime(2026, 6, 1, 20), 1),
       ];
       final byDay = engine.bucketize<_Event>(
-          history, (e) => e.at, ReadWindow(now: now, bucket: Bucket.day));
+        history,
+        (e) => e.at,
+        ReadWindow(now: now, bucket: Bucket.day),
+      );
       expect(byDay.map((b) => b.key).toList(), ['2026-05-31', '2026-06-01']);
       expect(byDay.last.count, 2);
 
       final byMonth = engine.bucketize<_Event>(
-          history, (e) => e.at, ReadWindow(now: now, bucket: Bucket.month));
+        history,
+        (e) => e.at,
+        ReadWindow(now: now, bucket: Bucket.month),
+      );
       expect(byMonth.map((b) => b.key).toList(), ['2026-05', '2026-06']);
+    });
+
+    test('mixed UTC and local timestamps never split a period', () {
+      // In a zone west of UTC the UTC entry's key falls between two local
+      // entries of the previous day; keys must still be unique.
+      final utc = DateTime.utc(2026, 6, 1);
+      final local = utc.toLocal();
+      final history = [
+        _Event(local.subtract(const Duration(minutes: 30)), 1),
+        _Event(utc, 1),
+        _Event(local.add(const Duration(minutes: 30)), 1),
+      ];
+      final byDay = engine.bucketize<_Event>(
+        history,
+        (e) => e.at,
+        ReadWindow(now: now, bucket: Bucket.day),
+      );
+      final keys = byDay.map((b) => b.key).toList();
+      expect(keys.toSet().length, keys.length);
+      expect(keys, List.of(keys)..sort());
+      expect(byDay.fold<int>(0, (n, b) => n + b.count), 3);
+    });
+
+    test('week bounds use calendar days across DST changes', () {
+      final b = engine.bucketize<_Event>(
+        [_Event(DateTime(2026, 3, 28, 12), 1)],
+        (e) => e.at,
+        ReadWindow(now: DateTime(2026, 4, 1)),
+      );
+      expect(b.single.start, DateTime(2026, 3, 23));
+      expect(b.single.end, DateTime(2026, 3, 30));
     });
 
     test('does not mutate the caller list', () {
@@ -148,8 +187,10 @@ void main() {
         _Event(DateTime(2026, 6, 21, 8), 5), // inside last 7 days
         _Event(DateTime(2026, 5, 1, 8), 99), // outside
       ];
-      final r =
-          reducer.reduce(history, window: ReadWindow(now: now, spanDays: 7));
+      final r = reducer.reduce(
+        history,
+        window: ReadWindow(now: now, spanDays: 7),
+      );
       expect(r.basedOnEntries, 1);
       expect(r.total, 5);
     });
@@ -159,8 +200,10 @@ void main() {
         _Event(DateTime(2026, 7, 1, 8), 4), // after now
         _Event(DateTime(2026, 6, 21, 8), 1),
       ];
-      final r =
-          reducer.reduce(history, window: ReadWindow(now: now, spanDays: 30));
+      final r = reducer.reduce(
+        history,
+        window: ReadWindow(now: now, spanDays: 30),
+      );
       expect(r.basedOnEntries, 2);
     });
   });
@@ -171,8 +214,11 @@ void main() {
         _Event(DateTime(2026, 6, 20, 8), 1),
         _Event(DateTime.fromMillisecondsSinceEpoch(0), 7),
       ];
-      final buckets =
-          engine.bucketize<_Event>(history, (e) => e.at, ReadWindow(now: now));
+      final buckets = engine.bucketize<_Event>(
+        history,
+        (e) => e.at,
+        ReadWindow(now: now),
+      );
       expect(buckets.first.items.first.weight, 7); // oldest first
     });
 
@@ -182,15 +228,11 @@ void main() {
         _Event(DateTime(2026, 6, 21, 8), 2),
       ];
       var calls = 0;
-      final buckets = engine.bucketize<_Event>(
-        history,
-        (e) {
-          calls++;
-          if (calls == 1) throw StateError('bad stamp');
-          return e.at;
-        },
-        ReadWindow(now: now),
-      );
+      final buckets = engine.bucketize<_Event>(history, (e) {
+        calls++;
+        if (calls == 1) throw StateError('bad stamp');
+        return e.at;
+      }, ReadWindow(now: now));
       // The throwing item became epoch-oldest; total count preserved.
       final total = buckets.fold<int>(0, (s, b) => s + b.count);
       expect(total, 2);
@@ -204,53 +246,55 @@ void main() {
         _Event(DateTime(2026, 6, 8, 8), 2),
         _Event(DateTime(2026, 6, 15, 8), 5),
       ];
-      expect(reducer.reduce(rising, window: ReadWindow(now: now)).slope,
-          greaterThan(0));
+      expect(
+        reducer.reduce(rising, window: ReadWindow(now: now)).slope,
+        greaterThan(0),
+      );
 
       final falling = [
         _Event(DateTime(2026, 6, 1, 8), 9),
         _Event(DateTime(2026, 6, 8, 8), 2),
       ];
-      expect(reducer.reduce(falling, window: ReadWindow(now: now)).slope,
-          lessThan(0));
+      expect(
+        reducer.reduce(falling, window: ReadWindow(now: now)).slope,
+        lessThan(0),
+      );
     });
   });
 
   group('change-since-last', () {
     test('changeSince returns the signed delta of a caller-chosen field', () {
-      final older = reducer.reduce(
-        [_Event(DateTime(2026, 6, 1, 8), 2)],
-        window: ReadWindow(now: now),
-      );
-      final newer = reducer.reduce(
-        [
-          _Event(DateTime(2026, 6, 1, 8), 2),
-          _Event(DateTime(2026, 6, 10, 8), 3),
-        ],
-        window: ReadWindow(now: now),
-      );
+      final older = reducer.reduce([
+        _Event(DateTime(2026, 6, 1, 8), 2),
+      ], window: ReadWindow(now: now));
+      final newer = reducer.reduce([
+        _Event(DateTime(2026, 6, 1, 8), 2),
+        _Event(DateTime(2026, 6, 10, 8), 3),
+      ], window: ReadWindow(now: now));
       expect(engine.changeSince<_SumReading>(older, newer, (r) => r.total), 3);
     });
   });
 
   group('honesty harness', () {
-    test('passes deterministic + empty-safe + monotone for a clean reducer',
-        () {
-      final history = [
-        _Event(DateTime(2026, 6, 1, 8), 2),
-        _Event(DateTime(2026, 6, 10, 8), 3),
-        _Event(DateTime(2026, 6, 20, 8), 1),
-      ];
-      final report = checkReducerHonesty<_Event, _SumReading>(
-        reducer,
-        history,
-        window: ReadWindow(now: now),
-        emptyReading: empty,
-        equals: (a, b) => a == b,
-        supportingEntry: _Event(DateTime(2026, 6, 21, 8), 4),
-        metric: (r) => r.total, // more weight can only raise the total
-      );
-      expect(report.ok, isTrue, reason: report.toString());
-    });
+    test(
+      'passes deterministic + empty-safe + monotone for a clean reducer',
+      () {
+        final history = [
+          _Event(DateTime(2026, 6, 1, 8), 2),
+          _Event(DateTime(2026, 6, 10, 8), 3),
+          _Event(DateTime(2026, 6, 20, 8), 1),
+        ];
+        final report = checkReducerHonesty<_Event, _SumReading>(
+          reducer,
+          history,
+          window: ReadWindow(now: now),
+          emptyReading: empty,
+          equals: (a, b) => a == b,
+          supportingEntry: _Event(DateTime(2026, 6, 21, 8), 4),
+          metric: (r) => r.total, // more weight can only raise the total
+        );
+        expect(report.ok, isTrue, reason: report.toString());
+      },
+    );
   });
 }

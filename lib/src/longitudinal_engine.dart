@@ -52,8 +52,7 @@ class LongitudinalEngine {
     List<In> history,
     LongitudinalReducer<In, Out> reducer, {
     required ReadWindow window,
-  }) =>
-      reducer.reduce(history, window: window);
+  }) => reducer.reduce(history, window: window);
 
   /// Group timestamped [history] into [ReadWindow.bucket] buckets, ascending by
   /// time.
@@ -87,30 +86,26 @@ class LongitudinalEngine {
           : a.idx.compareTo(b.idx); // stable tie-break ⇒ deterministic
     });
 
-    final out = <Bucketed<In>>[];
-    String? curKey;
-    late DateTime curStart;
-    late DateTime curEnd;
-    var curItems = <In>[];
+    // Group by period key (not by adjacency), so mixed UTC/local timestamps
+    // never split one period into two buckets.
+    final byKey = <String, Bucketed<In>>{};
     for (final d in dated) {
       final k = _bucketKey(d.t, window.bucket);
-      if (k != curKey) {
-        if (curKey != null) {
-          out.add(Bucketed<In>(
-              key: curKey, start: curStart, end: curEnd, items: curItems));
-        }
-        curKey = k;
-        curStart = _bucketStart(d.t, window.bucket);
-        curEnd = _bucketEnd(d.t, window.bucket);
-        curItems = <In>[];
-      }
-      curItems.add(d.item);
+      byKey
+          .putIfAbsent(
+            k,
+            () => Bucketed<In>(
+              key: k,
+              start: _bucketStart(d.t, window.bucket),
+              end: _bucketEnd(d.t, window.bucket),
+              items: <In>[],
+            ),
+          )
+          .items
+          .add(d.item);
     }
-    if (curKey != null) {
-      out.add(Bucketed<In>(
-          key: curKey, start: curStart, end: curEnd, items: curItems));
-    }
-    return out;
+    // Zero-padded keys sort lexicographically in calendar order.
+    return byKey.values.toList()..sort((a, b) => a.key.compareTo(b.key));
   }
 
   /// Build a deterministic trend series from [buckets] using your [metric]
@@ -119,11 +114,10 @@ class LongitudinalEngine {
   List<TrendPoint> trendSeries<In>(
     List<Bucketed<In>> buckets,
     double Function(List<In> items) metric,
-  ) =>
-      [
-        for (final b in buckets)
-          TrendPoint(bucketKey: b.key, value: metric(b.items), count: b.count),
-      ];
+  ) => [
+    for (final b in buckets)
+      TrendPoint(bucketKey: b.key, value: metric(b.items), count: b.count),
+  ];
 
   /// First→last delta of a trend series (its sign = the direction the read is
   /// moving). 0 for fewer than two points.
@@ -137,8 +131,7 @@ class LongitudinalEngine {
     Out previous,
     Out current,
     double Function(Out) valueOf,
-  ) =>
-      valueOf(current) - valueOf(previous);
+  ) => valueOf(current) - valueOf(previous);
 
   // ---- bucket math (local-day boundaries, platform-stable keys) ----
 
@@ -160,8 +153,8 @@ class LongitudinalEngine {
       case Bucket.day:
         return DateTime(t.year, t.month, t.day);
       case Bucket.week:
-        final d = DateTime(t.year, t.month, t.day);
-        return d.subtract(Duration(days: d.weekday - 1)); // Monday 00:00 local
+        // Calendar arithmetic (not 24h durations), so DST never shifts Monday.
+        return DateTime(t.year, t.month, t.day - (t.weekday - 1));
       case Bucket.month:
         return DateTime(t.year, t.month, 1);
     }

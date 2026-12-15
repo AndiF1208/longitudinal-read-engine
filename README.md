@@ -12,7 +12,7 @@ A dependency-free Dart package for time series bucketing and trend calculations 
 
 ## Installation
 
-Requires Dart `>=3.0.0 <4.0.0`; Flutter is not required.
+Requires Dart `^3.8.0`; Flutter is not required.
 
 When the package is available on pub.dev:
 
@@ -94,17 +94,27 @@ void main() {
   ];
   final window = ReadWindow(now: DateTime(2026, 3, 20), spanDays: 28);
 
-  final reading = const LongitudinalEngine()
-      .read(history, const MoodReducer(), window: window);
+  final reading = const LongitudinalEngine().read(
+    history,
+    const MoodReducer(),
+    window: window,
+  );
 
   for (final p in reading.weekly) {
     print(
-        '${p.bucketKey}: avg ${p.value.toStringAsFixed(1)} (${p.count} entries)');
+      '${p.bucketKey}: avg ${p.value.toStringAsFixed(1)} (${p.count} entries)',
+    );
   }
+  final direction = reading.slope > 0
+      ? 'up'
+      : reading.slope < 0
+      ? 'down'
+      : 'flat';
   print(
-      'trend: ${reading.slope > 0 ? 'up' : reading.slope < 0 ? 'down' : 'flat'} '
-      '(${reading.slope.toStringAsFixed(1)}), based on ${reading.basedOnEntries} '
-      'entries, provisional: ${reading.isProvisional}');
+    'trend: $direction '
+    '(${reading.slope.toStringAsFixed(1)}), based on ${reading.basedOnEntries} '
+    'entries, provisional: ${reading.isProvisional}',
+  );
 }
 ```
 
@@ -180,7 +190,7 @@ These checks cover the supplied inputs, and exceptions propagate to the caller; 
 
 ### Does it need Flutter?
 
-`longitudinal_read_engine` is pure Dart, requires SDK `>=3.0.0 <4.0.0`, and has no runtime dependencies or Flutter requirement.
+`longitudinal_read_engine` is pure Dart, requires SDK `^3.8.0`, and has no runtime dependencies or Flutter requirement.
 
 ### How are weeks bucketed?
 

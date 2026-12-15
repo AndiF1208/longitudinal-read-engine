@@ -49,15 +49,25 @@ void main() {
   ];
   final window = ReadWindow(now: DateTime(2026, 3, 20), spanDays: 28);
 
-  final reading = const LongitudinalEngine()
-      .read(history, const MoodReducer(), window: window);
+  final reading = const LongitudinalEngine().read(
+    history,
+    const MoodReducer(),
+    window: window,
+  );
 
   for (final p in reading.weekly) {
     print(
-        '${p.bucketKey}: avg ${p.value.toStringAsFixed(1)} (${p.count} entries)');
+      '${p.bucketKey}: avg ${p.value.toStringAsFixed(1)} (${p.count} entries)',
+    );
   }
+  final direction = reading.slope > 0
+      ? 'up'
+      : reading.slope < 0
+      ? 'down'
+      : 'flat';
   print(
-      'trend: ${reading.slope > 0 ? 'up' : reading.slope < 0 ? 'down' : 'flat'} '
-      '(${reading.slope.toStringAsFixed(1)}), based on ${reading.basedOnEntries} '
-      'entries, provisional: ${reading.isProvisional}');
+    'trend: $direction '
+    '(${reading.slope.toStringAsFixed(1)}), based on ${reading.basedOnEntries} '
+    'entries, provisional: ${reading.isProvisional}',
+  );
 }

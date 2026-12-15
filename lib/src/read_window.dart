@@ -42,10 +42,9 @@ class ReadWindow {
     int? spanDays,
     Bucket? bucket,
     bool clearSpan = false,
-  }) =>
-      ReadWindow(
-        now: now ?? this.now,
-        spanDays: clearSpan ? null : (spanDays ?? this.spanDays),
-        bucket: bucket ?? this.bucket,
-      );
+  }) => ReadWindow(
+    now: now ?? this.now,
+    spanDays: clearSpan ? null : (spanDays ?? this.spanDays),
+    bucket: bucket ?? this.bucket,
+  );
 }

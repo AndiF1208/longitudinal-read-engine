@@ -59,8 +59,9 @@ HonestyReport checkReducerHonesty<In, Out>(
   var monotone = true;
   if (supportingEntry != null && metric != null) {
     final before = metric(reducer.reduce(history, window: window));
-    final after =
-        metric(reducer.reduce([...history, supportingEntry], window: window));
+    final after = metric(
+      reducer.reduce([...history, supportingEntry], window: window),
+    );
     monotone = after >= before;
   }
 
