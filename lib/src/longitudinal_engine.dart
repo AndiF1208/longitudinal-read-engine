@@ -104,7 +104,10 @@ class LongitudinalEngine {
           .items
           .add(d.item);
     }
-    return byKey.values.toList()..sort((a, b) => a.start.compareTo(b.start));
+    return byKey.values.toList()..sort((a, b) {
+      final c = a.start.compareTo(b.start);
+      return c != 0 ? c : a.key.compareTo(b.key);
+    });
   }
 
   /// Build a deterministic trend series from [buckets] using your [metric]

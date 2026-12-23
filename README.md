@@ -5,7 +5,7 @@
 `longitudinal_read_engine` is a package for Dart time series bucketing, made for Dart and Flutter developers of habit, mood, and journaling apps. It groups timestamped entries by day, ISO week, or month and calculates trends, so you do not have to write the calendar and week-number logic yourself.
 
 ```sh
-dart pub add "longitudinal_read_engine@{git: https://github.com/AndiF1208/longitudinal-read-engine}"
+dart pub add "longitudinal_read_engine:{git: https://github.com/AndiF1208/longitudinal-read-engine}"
 ```
 
 This installs the package from GitHub; it is not on pub.dev. Requires Dart `^3.8.0`; Flutter is not required.
