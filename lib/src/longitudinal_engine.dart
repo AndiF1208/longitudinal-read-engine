@@ -91,18 +91,16 @@ class LongitudinalEngine {
     final byKey = <String, Bucketed<In>>{};
     for (final d in dated) {
       final k = _bucketKey(d.t, window.bucket);
-      byKey
-          .putIfAbsent(
-            k,
-            () => Bucketed<In>(
-              key: k,
-              start: _bucketStart(d.t, window.bucket),
-              end: _bucketEnd(d.t, window.bucket),
-              items: <In>[],
-            ),
-          )
-          .items
-          .add(d.item);
+      final bucket = byKey.putIfAbsent(
+        k,
+        () => Bucketed<In>(
+          key: k,
+          start: _bucketStart(d.t, window.bucket),
+          end: _bucketEnd(d.t, window.bucket),
+          items: <In>[],
+        ),
+      );
+      bucket.items.add(d.item);
     }
     return byKey.values.toList()..sort((a, b) {
       final c = a.start.compareTo(b.start);
