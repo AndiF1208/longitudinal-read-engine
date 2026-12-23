@@ -2,7 +2,13 @@
 
 [![CI](https://github.com/AndiF1208/longitudinal-read-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/AndiF1208/longitudinal-read-engine/actions/workflows/ci.yml)
 
-A dependency-free Dart package for time series bucketing and trend calculations that turns stored history into daily, weekly, or monthly summaries for journaling and habit analytics.
+`longitudinal_read_engine` is a package for Dart time series bucketing, made for Dart and Flutter developers of habit, mood, and journaling apps. It groups timestamped entries by day, ISO week, or month and calculates trends, so you do not have to write the calendar and week-number logic yourself.
+
+```sh
+dart pub add "longitudinal_read_engine@{git: https://github.com/AndiF1208/longitudinal-read-engine}"
+```
+
+This installs the package from GitHub; it is not on pub.dev. Requires Dart `^3.8.0`; Flutter is not required.
 
 ## Features
 
@@ -11,34 +17,6 @@ A dependency-free Dart package for time series bucketing and trend calculations 
 - Custom metrics, trend series, and numeric changes between readings.
 - Domain-specific reducers with optional entry counts and provisional-state metadata.
 - Reducer checks for repeatability, empty results, and nondecreasing metrics.
-
-## Installation
-
-Requires Dart `^3.8.0`; Flutter is not required.
-
-When the package is available on pub.dev:
-
-```sh
-dart pub add longitudinal_read_engine
-```
-
-Or add the dependency to `pubspec.yaml`:
-
-```yaml
-dependencies:
-  longitudinal_read_engine: ^0.1.0
-```
-
-To use the Git repository directly, including before publication on pub.dev:
-
-```yaml
-dependencies:
-  longitudinal_read_engine:
-    git:
-      url: https://github.com/AndiF1208/longitudinal-read-engine
-```
-
-Run `dart pub get` after editing `pubspec.yaml`.
 
 ## Usage
 
@@ -186,6 +164,14 @@ These checks cover the supplied inputs, and exceptions propagate to the caller; 
 
 ## FAQ
 
+### How do I group a list by day, week or month in Dart?
+
+Pass your list, a function that returns each entry's `DateTime`, and a `ReadWindow` with `Bucket.day`, `Bucket.week`, or `Bucket.month` to `LongitudinalEngine.bucketize`. It returns one `Bucketed` for each period that has entries.
+
+### How do I handle daylight saving time and time zones?
+
+Bucket boundaries use local calendar dates, not 24-hour steps, so a week with a clock change still runs from Monday to Monday; `spanDays` does count 24-hour days back from `now`. Timestamps are not converted, so call `toLocal()` or `toUtc()` in `timeOf` if your entries mix time zones.
+
 ### Is it deterministic?
 
 `longitudinal_read_engine` produces repeatable results for the same ordered history, window, and timezone when your reducer and callbacks are pure and deterministic.
@@ -194,9 +180,9 @@ These checks cover the supplied inputs, and exceptions propagate to the caller; 
 
 `longitudinal_read_engine` is pure Dart, requires SDK `^3.8.0`, and has no runtime dependencies or Flutter requirement.
 
-### How are weeks bucketed?
+### How do I handle weeks that cross a year boundary?
 
-Weekly bucket keys use ISO 8601 Monday–Sunday week numbering and the ISO week-year calculated from each timestamp's calendar date, producing keys such as `2026-W10`.
+Weekly keys use ISO 8601 Monday–Sunday weeks and the ISO week-year, so December 29, 2025 and January 1, 2026 both belong to `2026-W01`.
 
 ### What happens with bad or future timestamps?
 
@@ -206,9 +192,17 @@ If `timeOf` throws, `bucketize` substitutes Unix epoch zero and applies the norm
 
 `longitudinal_read_engine` processes caller-supplied in-memory lists and provides no persistence or networking, leaving storage to your application.
 
-### Are missing periods filled?
+### Are missing days or weeks filled with zero?
 
 `longitudinal_read_engine` emits only buckets containing included entries, so missing days, weeks, or months do not automatically create zero-valued trend points.
+
+### How is the trend calculated?
+
+`trendSlope` returns the last value minus the first value of the series, or `0` for fewer than two points. It is not a regression.
+
+### Can I use it with a chart library such as fl_chart?
+
+A `TrendPoint` carries a bucket key, a double value, and a count that your app maps to its chart.
 
 ## License
 

@@ -1,3 +1,10 @@
+## 1.0.0
+
+- First stable release.
+- An empty history now gives a correctly typed, growable bucket list.
+- Buckets are ordered by date for years beyond 9999 too.
+- Doc comments state precisely what determines a reading.
+
 ## 0.1.0
 
 - Initial release.
