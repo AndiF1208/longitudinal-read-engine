@@ -10,9 +10,8 @@
 /// guarantees. It does not own your vocabulary, your copy, or what an entry or
 /// a pattern means in your app.
 ///
-/// Pure Dart: no Flutter, no backend, no I/O. The same history always gives the
-/// same reading; a reading on day 30 differs from day 3 only because the stored
-/// history changed in between.
+/// Pure Dart: no Flutter, no backend, no I/O. The same history, window and
+/// timezone give the same reading when your reducer is pure.
 library;
 
 export 'src/honesty.dart';

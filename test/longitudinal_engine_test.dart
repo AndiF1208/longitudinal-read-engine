@@ -63,6 +63,13 @@ void main() {
       expect(r.isEmpty, isTrue);
     });
 
+    test('buckets of an empty history support firstWhere with orElse', () {
+      final window = ReadWindow(now: now);
+      final buckets = engine.bucketize<_Event>([], (e) => e.at, window);
+      final none = Bucketed<_Event>(key: '', start: now, end: now, items: []);
+      expect(buckets.firstWhere((b) => true, orElse: () => none), none);
+    });
+
     test('single entry is flagged provisional (no over-claim from n=1)', () {
       final r = reducer.reduce([
         _Event(DateTime(2026, 6, 22, 9), 1),
@@ -114,6 +121,15 @@ void main() {
       expect(buckets.map((b) => b.key).toList(), ['2026-W24', '2026-W25']);
       expect(buckets.first.items.map((e) => e.weight).toList(), [2, 3]);
       expect(buckets.last.count, 1);
+    });
+
+    test('years 9999 and 10000 stay in calendar order', () {
+      final buckets = engine.bucketize<_Event>(
+        [_Event(DateTime(10000, 6), 1), _Event(DateTime(9999, 6), 1)],
+        (e) => e.at,
+        ReadWindow(now: now),
+      );
+      expect(buckets.map((b) => b.start.year), [9999, 10000]);
     });
 
     test('day + month bucketing produce stable keys', () {

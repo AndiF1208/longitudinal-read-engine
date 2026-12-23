@@ -59,14 +59,14 @@ class LongitudinalEngine {
   ///
   /// Defensive by contract: never mutates [history], filters by the window span,
   /// stable-sorts (ties keep original order ⇒ deterministic), and tolerates
-  /// malformed / zero / out-of-order / future timestamps (a `timeOf` that throws
-  /// or returns epoch-0 buckets the item as oldest, never crashes the fold).
+  /// zero / out-of-order / future timestamps. A `timeOf` that throws counts as
+  /// Unix epoch 0, so the item is dropped when `spanDays` excludes that date.
+  /// Timestamps at the limits of the [DateTime] range are not supported.
   List<Bucketed<In>> bucketize<In>(
     List<In> history,
     DateTime Function(In) timeOf,
     ReadWindow window,
   ) {
-    if (history.isEmpty) return const [];
     final dated = <_Dated<In>>[];
     for (var i = 0; i < history.length; i++) {
       final item = history[i];
@@ -104,8 +104,7 @@ class LongitudinalEngine {
           .items
           .add(d.item);
     }
-    // Zero-padded keys sort lexicographically in calendar order.
-    return byKey.values.toList()..sort((a, b) => a.key.compareTo(b.key));
+    return byKey.values.toList()..sort((a, b) => a.start.compareTo(b.start));
   }
 
   /// Build a deterministic trend series from [buckets] using your [metric]

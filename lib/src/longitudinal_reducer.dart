@@ -9,9 +9,9 @@ import 'read_window.dart';
 /// ordering/windowing/bucketing/trend/determinism; the reducer owns the fold
 /// and your vocabulary.
 ///
-/// [reduce] MUST be a pure function of [history]: no clock (other than
-/// [ReadWindow.now] for bucketing), no `Random`, no I/O, no network. Same
-/// history ⇒ same Reading.
+/// [reduce] MUST be a pure function of [history] and [window]: no clock (other
+/// than [ReadWindow.now] for span filtering), no `Random`, no I/O, no network.
+/// Same history and window ⇒ same reading.
 abstract class LongitudinalReducer<In, Out> {
   const LongitudinalReducer();
 

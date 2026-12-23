@@ -5,7 +5,7 @@ enum Bucket { day, week, month }
 /// The window a [LongitudinalReducer] reads over.
 ///
 /// The clock ([now]) is injected for testability and is used ONLY for span
-/// filtering and bucket boundaries — never as a source of content novelty. A
+/// filtering — never as a source of content novelty. A
 /// reducer that derives meaning from [now] (rather than from the stored history)
 /// breaks the honesty invariant.
 class ReadWindow {
@@ -15,11 +15,11 @@ class ReadWindow {
     this.bucket = Bucket.week,
   }) : assert(spanDays == null || spanDays > 0, 'spanDays must be > 0 or null');
 
-  /// Injected clock. Used only for span filtering + bucket boundaries.
+  /// Injected clock. Used only for span filtering.
   final DateTime now;
 
-  /// null = all stored history; otherwise only entries within the last
-  /// [spanDays] days of [now] are read.
+  /// null = all stored history; otherwise entries from more than
+  /// [spanDays] times 24 hours before [now] are excluded.
   final int? spanDays;
 
   /// day | week | month bucketing for the trend series.
